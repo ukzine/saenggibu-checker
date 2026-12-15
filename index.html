@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>생기부 점검 도우미</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E📋%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>생기부 점검 도우미</h1>
+    <p class="sub">학년도별 기재요령에 맞춰 학교생활기록부 출력본(PDF)을 점검하고 HWPX·DOCX로 내려받습니다.</p>
+    <p class="privacy">🔒 모든 처리는 이 컴퓨터의 브라우저 안에서만 이루어집니다. 업로드한 파일은 어디에도 전송되지 않습니다. (구글 시트를 연결하면 직접 등록한 규칙 문구만 시트에 저장됩니다)</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card" id="step1">
+    <div class="step"><span class="num">1</span><h2>기재요령 등록</h2><span class="hint">학년도마다 한 번만 등록하면 이 브라우저에 저장됩니다.</span></div>
+    <label class="drop" id="guideDrop">
+      <input type="file" id="guideFile" accept="application/pdf">
+      <strong>기재요령 PDF 선택</strong><span>예: 2026학년도 학교생활기록부 기재요령(중학교).pdf</span>
+    </label>
+    <div id="guideStatus" class="status"></div>
+    <div id="guideList"></div>
+  </section>
+
+  <section class="card" id="stepRules">
+    <div class="step"><span class="num">2</span><h2>비문·표현 직접 등록 <span class="opt">(선택)</span></h2><span class="hint" id="ruleCount"></span></div>
+    <p class="hint small">점검에서 놓친 비문이나 고치고 싶은 표현을 등록하면, 다음 점검부터 모든 학생 기록에서 함께 찾습니다. 띄어쓰기는 있어도 없어도 찾습니다. 기본 규칙(예: ‘대회’ 금지어)과 겹치면 <b>직접 등록한 규칙과 수정 문구가 우선</b>합니다.</p>
+    <div class="ruleform">
+      <label><span>찾을 문구</span><input id="ruleFind" placeholder="예: 탐색 및 소감문을 작성"></label>
+      <label><span>수정 문구 <span class="hint">(비우면 표시만)</span></span><input id="ruleRep" placeholder="예: 탐색하고 소감문을 작성"></label>
+      <label><span>구분</span><select id="ruleSev"><option value="B">수정 권장(파랑)</option><option value="R">반드시 수정(빨강)</option></select></label>
+      <label class="wide"><span>이유 <span class="hint">(선택, 결과 파일에 들어감)</span></span><input id="ruleWhy" placeholder="예: 비문 — 서술어 호응이 맞지 않음"></label>
+      <button id="ruleAdd" class="primary">규칙 추가</button>
+    </div>
+    <div id="ruleStatus" class="status"></div>
+    <table class="sum hidden" id="ruleTable"><thead><tr><th>찾을 문구</th><th>수정 문구</th><th>구분</th><th>이유</th><th></th></tr></thead><tbody></tbody></table>
+    <details class="sheet" id="sheetBox">
+      <summary>구글 시트 연결 (여러 선생님이 규칙을 함께 쓰기)</summary>
+      <div id="sheetState" class="status"></div>
+      <div class="ruleform">
+        <label class="wide"><span>웹 앱 URL <span class="hint">(Apps Script 배포 후 나온 주소)</span></span><input id="sheetUrl" placeholder="https://script.google.com/macros/s/…/exec"></label>
+        <label><span>암호</span><input id="sheetKey" type="password" autocomplete="off"></label>
+        <label><span>등록자 이름 <span class="hint">(선택)</span></span><input id="sheetBy" placeholder="예: 2학년 김교사"></label>
+        <button id="sheetConnect" class="primary">연결</button>
+        <button id="sheetDisconnect">연결 끊기</button>
+      </div>
+      <button id="sheetUpload" class="hidden"></button>
+      <p class="hint small">설치 방법은 README의 ‘구글 시트로 규칙 함께 쓰기’를 보세요. 시트에는 규칙 문구만 저장되고 생기부 PDF는 전송되지 않습니다. <b>찾을 문구에 학생 이름을 넣지 마세요.</b></p>
+    </details>
+    <div class="btns"><button id="ruleExport">규칙 파일로 내보내기</button><label class="btnlike">규칙 파일 불러오기<input type="file" id="ruleImport" accept=".json,application/json" hidden></label></div>
+    <p class="hint small">구글 시트에 연결하지 않으면 규칙은 이 브라우저에만 저장됩니다. 가끔 ‘내보내기’로 백업해 두세요.</p>
+  </section>
+
+  <section class="card" id="step2">
+    <div class="step"><span class="num">3</span><h2>생기부 점검</h2><span class="hint">학급별 출력본 PDF를 한 번에 여러 개 넣을 수 있습니다.</span></div>
+    <div class="row">
+      <label class="field">점검할 학년도
+        <select id="yearSel"></select>
+      </label>
+      <p class="hint small" id="yearHint">학생마다 선택한 학년도에 해당하는 학년의 기록만 점검합니다.</p>
+    </div>
+    <label class="drop" id="recDrop">
+      <input type="file" id="recFiles" accept="application/pdf" multiple>
+      <strong>생기부 출력본 PDF 선택</strong><span>나이스 ‘학교생활세부사항기록부’ PDF (학급 단위)</span>
+    </label>
+    <button id="runBtn" class="primary" disabled>점검 시작</button>
+    <div id="progress" class="status"></div>
+  </section>
+
+  <section class="card hidden" id="step3">
+    <div class="step"><span class="num">4</span><h2>결과</h2><span class="hint">빨간색 = 반드시 수정, 파란색 = 수정 권장</span></div>
+    <div id="results"></div>
+  </section>
+
+  <section class="note">
+    <h3>알아 둘 점</h3>
+    <ul>
+      <li>이 도구는 규칙에 따른 <b>1차 점검</b>입니다. 입력 누락, 글자 수, ‘대회’ 용어, 기관명·상호명, 질병명, 임원 기간, 출결 불일치, 학생 간 동일 문장, 자주 틀리는 맞춤법·띄어쓰기, <b>직접 등록한 비문·표현</b> 등을 찾습니다. 문장의 뜻이나 사실 관계는 교사가 원문을 읽고 확인해야 합니다.</li>
+      <li>기재요령 PDF에서 <b>학년도·학교급·영역별 글자 수 한도</b>를 자동으로 읽고, 결과의 사유마다 근거가 될 만한 <b>기재요령 쪽 번호</b>를 붙입니다.</li>
+      <li>PDF는 줄 끝 공백이 사라지므로, 줄이 바뀌는 지점의 띄어쓰기는 판정하지 않습니다.</li>
+      <li>결과 파일에는 학생 이름과 기록 일부가 들어 있으니 보관과 공유에 유의하세요.</li>
+    </ul>
+  </section>
+</main>
+<footer class="wrap foot">PDF 처리: pdf.js (Apache-2.0) · 압축: JSZip (MIT) · HWPX 구조: kordoc 생성본 참고</footer>
+
+<script src="vendor/jszip.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
